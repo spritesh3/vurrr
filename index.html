@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Midnight to Sunrise</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Inter & Playfair Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,400&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Playfair Display', 'serif'],
+          },
+          colors: {
+            pitch: '#050505',
+            card: '#0E0E11',
+          },
+          animation: {
+            'float': 'float 6s ease-in-out infinite',
+            'twinkle': 'twinkle 3s ease-in-out infinite alternate',
+            'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+          },
+          keyframes: {
+            float: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-6px)' },
+            },
+            twinkle: {
+              '0%': { opacity: 0.2 },
+              '100%': { opacity: 0.9 },
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Base Pitch Black & Smooth Scrolling */
+    html, body {
+      background-color: #050505;
+      color: #f4f4f5;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+      scroll-behavior: smooth;
+    }
+
+    /* Custom Scrollbar for Chat Container */
+    .chat-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .chat-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .chat-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 9999px;
+    }
+
+    /* Dynamic Sky Gradient Transition */
+    #sky-stage {
+      transition: background 1.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Phone Glow Pulse */
+    @keyframes phoneGlow {
+      0%, 100% { opacity: 0.55; transform: scale(1); }
+      50% { opacity: 0.95; transform: scale(1.06); }
+    }
+    .phone-glow {
+      animation: phoneGlow 3.2s ease-in-out infinite;
+    }
+
+    /* Message Pop Animation */
+    @keyframes msgPop {
+      0% { opacity: 0; transform: translateY(10px) scale(0.97); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .msg-enter {
+      animation: msgPop 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Lily Petal Bloom Transition */
+    .lily-petal {
+      transition: transform 0.9s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.8s ease;
+    }
+    .bouquet-bloomed .bouquet-flower {
+      transform: scale(1.06);
+    }
+    @keyframes petalDrift {
+      0% { transform: translate(0, 0) rotate(0deg); opacity: 0.95; }
+      100% { transform: translate(var(--dx, 25px), var(--dy, 85px)) rotate(140deg); opacity: 0; }
+    }
+    .falling-petal {
+      animation: petalDrift 2.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+    }
+
+    /* Realistic KitKat Snap & Crumb Transition */
+    .kitkat-top-half, .kitkat-bottom-half {
+      transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-origin: center center;
+    }
+    .kitkat-broken .kitkat-top-half {
+      transform: translate(-6px, -16px) rotate(-5deg);
+    }
+    .kitkat-broken .kitkat-bottom-half {
+      transform: translate(6px, 16px) rotate(4deg);
+    }
+    @keyframes crumbPop {
+      0% { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--cx), var(--cy)) scale(0.2); opacity: 0; }
+    }
+    .crumb-particle {
+      animation: crumbPop 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Realistic Double-Thump (Lub-Dub) Heartbeat Animation */
+    @keyframes lubDub {
+      0%   { transform: scale(1); }
+      14%  { transform: scale(1.24); }
+      28%  { transform: scale(1.04); }
+      42%  { transform: scale(1.32); }
+      70%  { transform: scale(1); }
+      100% { transform: scale(1); }
+    }
+    @keyframes rippleWave {
+      0%   { transform: scale(0.95); opacity: 0.85; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+    .heart-beating {
+      animation: lubDub 1.05s infinite ease-in-out;
+    }
+    .ripple-active {
+      animation: rippleWave 1.05s infinite cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Prevent text selection during press-and-hold */
+    .no-select {
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+  </style>
+</head>
+<body class="bg-pitch text-zinc-100 antialiased selection:bg-rose-500/30 selection:text-rose-200">
+
+  <!-- Hidden HTML5 Audio Player (Place khat.mp3 in same folder when deploying to Vercel) -->
+  <audio id="bg-audio" loop preload="auto">
+    <source src="khat.mp3" type="audio/mpeg">
+  </audio>
+
+  <!-- Floating Minimal Audio Pill (Visible after entering) -->
+  <div id="audio-pill" class="fixed top-4 right-4 z-40 hidden opacity-0 transition-opacity duration-700">
+    <button id="audio-toggle-btn" class="flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-zinc-900/80 backdrop-blur-md border border-white/10 shadow-lg text-xs text-zinc-200 hover:border-amber-400/40 transition">
+      <span id="eq-bars" class="flex items-end gap-0.5 h-3">
+        <span class="w-0.5 h-2 bg-amber-400 animate-pulse"></span>
+        <span class="w-0.5 h-3 bg-rose-400 animate-pulse" style="animation-delay: 0.2s"></span>
+        <span class="w-0.5 h-1.5 bg-amber-300 animate-pulse" style="animation-delay: 0.4s"></span>
+      </span>
+      <span class="font-medium tracking-wide">Khat</span>
+      <span id="audio-mode-label" class="text-[10px] text-zinc-400 hidden sm:inline">Playing</span>
+      <!-- Pause / Play Icon -->
+      <svg id="icon-pause" class="w-3.5 h-3.5 text-zinc-300" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+      <svg id="icon-play" class="w-3.5 h-3.5 text-zinc-300 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+  </div>
+
+  <!-- =========================================================
+       GATEKEEPER / ENTRY SCREEN (Unlocks Mobile Audio)
+       ========================================================= -->
+  <section id="entry-screen" class="fixed inset-0 z-50 bg-pitch flex flex-col items-center justify-center px-6 text-center transition-opacity duration-700">
+    <!-- Subtle Ambient Glow -->
+    <div class="absolute w-72 h-72 rounded-full bg-gradient-to-tr from-rose-500/10 via-amber-500/10 to-purple-500/10 blur-3xl pointer-events-none"></div>
+
+    <div class="relative z-10 max-w-sm flex flex-col items-center">
+      <!-- Headphone Icon -->
+      <div class="w-12 h-12 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-center mb-6 shadow-inner">
+        <svg class="w-5 h-5 text-amber-300/90" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 18v-6a9 9 0 0118 0v6"></path>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"></path>
+        </svg>
+      </div>
+
+      <p class="text-xs uppercase tracking-[0.25em] text-zinc-500 mb-3">A Secret For You</p>
+      <h1 class="font-serif text-3xl sm:text-4xl font-medium text-zinc-100 tracking-tight mb-3">
+        Midnight to Sunrise
+      </h1>
+      <p class="text-sm text-zinc-400 leading-relaxed mb-8">
+        Best experienced late at night with your earphones on.
+      </p>
+
+      <button id="enter-btn" class="group relative inline-flex items-center gap-3 px-7 py-3.5 rounded-full bg-white text-black font-medium text-sm tracking-wide shadow-[0_0_30px_rgba(255,255,255,0.18)] hover:shadow-[0_0_40px_rgba(251,191,36,0.35)] transition-all duration-300 active:scale-95">
+        <span>Tap to Enter</span>
+        <svg class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+        </svg>
+      </button>
+
+      <span class="mt-5 text-[11px] text-zinc-600">Soundtrack: "Khat"</span>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       MAIN STORY CONTAINER (Sequential Full-Screen Pages)
+       ========================================================= -->
+  <main id="main-experience" class="hidden opacity-0 transition-opacity duration-1000 max-w-lg mx-auto px-4">
+
+    <!-- =========================================================
+         CHAPTER 1: TWO CITIES, ONE NIGHT (Full-Screen Stage)
+         ========================================================= -->
+    <section id="page-chapter-1" class="story-page min-h-screen flex flex-col justify-center py-16 transition-all duration-700">
+      <!-- Phase Header & Dynamic Clock -->
+      <div class="flex items-center justify-between mb-3 px-1">
+        <div>
+          <span class="text-[11px] uppercase tracking-[0.2em] text-amber-400/80 font-medium">Chapter I</span>
+          <h2 class="font-serif text-xl text-zinc-100">Two Cities, One Night</h2>
+        </div>
+        <div class="text-right">
+          <div id="story-clock" class="font-mono text-sm font-medium text-zinc-200 bg-white/[0.04] border border-white/10 px-3 py-1 rounded-full transition-colors duration-700">
+            12:14 AM
+          </div>
+          <span id="sky-phase-label" class="text-[10px] text-zinc-500 block mt-1">Deep Midnight</span>
+        </div>
+      </div>
+
+      <!-- Top Visual Stage: Split Bedroom Windows & Sky Transition -->
+      <div id="sky-stage" class="relative w-full h-52 sm:h-60 rounded-3xl overflow-hidden border border-white/10 shadow-2xl mb-4"
+           style="background: linear-gradient(180deg, #04050a 0%, #090b16 65%, #111322 100%);">
+        
+        <!-- Celestial Bodies (Stars, Moon, Rising Sun) -->
+        <svg class="absolute inset-0 w-full h-full" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice">
+          <!-- Twinkling Stars Group -->
+          <g id="stars-group" class="transition-opacity duration-1000">
+            <circle cx="45" cy="30" r="1.2" fill="#fff" class="animate-twinkle" />
+            <circle cx="95" cy="18" r="1.5" fill="#fde68a" class="animate-twinkle" style="animation-delay: 0.5s" />
+            <circle cx="155" cy="38" r="1" fill="#fff" class="animate-twinkle" style="animation-delay: 1.1s" />
+            <circle cx="200" cy="16" r="1.6" fill="#fff" class="animate-twinkle" style="animation-delay: 0.3s" />
+            <circle cx="250" cy="34" r="1.1" fill="#fde68a" class="animate-twinkle" style="animation-delay: 1.4s" />
+            <circle cx="310" cy="22" r="1.4" fill="#fff" class="animate-twinkle" style="animation-delay: 0.8s" />
+            <circle cx="360" cy="40" r="1.2" fill="#fff" class="animate-twinkle" style="animation-delay: 1.7s" />
+            <circle cx="185" cy="62" r="1" fill="#fff" class="animate-twinkle" style="animation-delay: 0.9s" />
+            <circle cx="220" cy="54" r="1.2" fill="#fff" class="animate-twinkle" style="animation-delay: 0.2s" />
+          </g>
+
+          <!-- Crescent Moon (Fades out towards sunrise) -->
+          <g id="moon-group" class="transition-all duration-1000" transform="translate(190, 26)">
+            <path d="M12 2A10 10 0 1 0 22 12 8 8 0 0 1 12 2Z" fill="#fef3c7" opacity="0.85" />
+          </g>
+
+          <!-- Rising Sun (Rises from horizon as messages progress) -->
+          <g id="sun-group" class="transition-all duration-1000" transform="translate(200, 195)" opacity="0">
+            <circle cx="0" cy="0" r="28" fill="url(#sunGrad)" />
+          </g>
+
+          <defs>
+            <radialGradient id="sunGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fef08a" stop-opacity="1" />
+              <stop offset="55%" stop-color="#fb923c" stop-opacity="0.85" />
+              <stop offset="100%" stop-color="#f43f5e" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="phoneLight" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fde68a" stop-opacity="0.7" />
+              <stop offset="100%" stop-color="#fde68a" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <!-- Distant City Skylines in Center Gap -->
+          <g fill="#07080f" opacity="0.85">
+            <rect x="168" y="135" width="12" height="85" rx="1" />
+            <rect x="183" y="120" width="15" height="100" rx="1" />
+            <rect x="202" y="142" width="14" height="78" rx="1" />
+            <rect x="219" y="128" width="13" height="92" rx="1" />
+          </g>
+
+          <!-- LEFT ROOM: Boy lying in bed (City A) -->
+          <g id="room-left">
+            <!-- Wall & Window Frame -->
+            <rect x="0" y="0" width="162" height="220" fill="#09090d" />
+            <!-- Bedroom Window showing sky -->
+            <rect x="22" y="24" width="118" height="86" rx="8" fill="transparent" stroke="#1f2029" stroke-width="4" />
+            <line x1="81" y1="24" x2="81" y2="110" stroke="#1f2029" stroke-width="2.5" />
+            <line x1="22" y1="67" x2="140" y2="67" stroke="#1f2029" stroke-width="2.5" />
+            <!-- Subtle city label -->
+            <text x="26" y="126" fill="#52525b" font-size="8" font-family="Inter, sans-serif" letter-spacing="1.5">CITY A • HIS ROOM</text>
+
+            <!-- Bed & Blanket -->
+            <rect x="12" y="168" width="142" height="52" rx="6" fill="#12131a" />
+            <!-- Pillow -->
+            <rect x="18" y="154" width="34" height="16" rx="8" fill="#1e202b" />
+            <!-- Boy Silhouette lying propped up -->
+            <circle cx="42" cy="148" r="10" fill="#272936" />
+            <path d="M36 158 Q58 154 88 168 L32 168 Z" fill="#1c1e28" />
+            <!-- Arms holding phone -->
+            <path d="M52 158 L74 146" stroke="#272936" stroke-width="5" stroke-linecap="round" />
+            <!-- Phone & Face Glow -->
+            <rect x="73" y="139" width="3" height="10" rx="1.5" transform="rotate(-18 73 139)" fill="#fef3c7" />
+            <circle cx="64" cy="144" r="18" fill="url(#phoneLight)" class="phone-glow" />
+          </g>
+
+          <!-- Center Divider Line (Distance between cities) -->
+          <line x1="200" y1="15" x2="200" y2="205" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3 4" stroke-width="1" />
+
+          <!-- RIGHT ROOM: Girl lying in bed (City B) -->
+          <g id="room-right">
+            <!-- Wall & Window Frame -->
+            <rect x="238" y="0" width="162" height="220" fill="#09090d" />
+            <!-- Bedroom Window showing sky -->
+            <rect x="260" y="24" width="118" height="86" rx="8" fill="transparent" stroke="#1f2029" stroke-width="4" />
+            <line x1="319" y1="24" x2="319" y2="110" stroke="#1f2029" stroke-width="2.5" />
+            <line x1="260" y1="67" x2="378" y2="67" stroke="#1f2029" stroke-width="2.5" />
+            <!-- Subtle city label -->
+            <text x="275" y="126" fill="#52525b" font-size="8" font-family="Inter, sans-serif" letter-spacing="1.5">CITY B • HER ROOM</text>
+
+            <!-- Bed & Blanket -->
+            <rect x="246" y="168" width="142" height="52" rx="6" fill="#12131a" />
+            <!-- Pillow -->
+            <rect x="348" y="154" width="34" height="16" rx="8" fill="#1e202b" />
+            <!-- Girl Silhouette lying propped up (with hair detail) -->
+            <circle cx="358" cy="148" r="9.5" fill="#272936" />
+            <path d="M362 140 Q372 146 369 160" stroke="#272936" stroke-width="5" stroke-linecap="round" fill="none" />
+            <path d="M364 158 Q342 154 312 168 L368 168 Z" fill="#1c1e28" />
+            <!-- Arms holding phone -->
+            <path d="M348 158 L326 146" stroke="#272936" stroke-width="4.5" stroke-linecap="round" />
+            <!-- Phone & Face Glow -->
+            <rect x="324" y="139" width="3" height="10" rx="1.5" transform="rotate(18 324 139)" fill="#fef3c7" />
+            <circle cx="336" cy="144" r="18" fill="url(#phoneLight)" class="phone-glow" style="animation-delay: 1.4s" />
+          </g>
+        </svg>
+
+        <!-- Cutout Windows Mask Trick: Make the window panes transparent so the dynamic sky gradient shines right through them! -->
+        <div class="absolute inset-0 pointer-events-none flex justify-between">
+          <!-- Left Window Sky Portal -->
+          <div id="window-left-sky" class="w-[29.5%] h-[39%] mt-[10.8%] ml-[5.5%] rounded-md mix-blend-screen opacity-60 transition-all duration-1000"></div>
+          <!-- Right Window Sky Portal -->
+          <div id="window-right-sky" class="w-[29.5%] h-[39%] mt-[10.8%] mr-[5.5%] rounded-md mix-blend-screen opacity-60 transition-all duration-1000"></div>
+        </div>
+
+        <!-- Subtle Bottom Caption Overlay -->
+        <div class="absolute bottom-2.5 inset-x-0 text-center pointer-events-none">
+          <span id="scene-caption" class="text-[11px] text-zinc-300/80 bg-black/55 backdrop-blur-sm px-3 py-1 rounded-full border border-white/10">
+            Miles apart, wide awake...
+          </span>
+        </div>
+      </div>
+
+      <!-- Interactive Chat Box -->
+      <div class="bg-card/90 border border-white/10 rounded-3xl p-4 shadow-xl backdrop-blur-md">
+        <!-- Messages Feed -->
+        <div id="chat-feed" class="chat-scroll h-60 overflow-y-auto flex flex-col gap-3 pr-1 mb-4">
+          <!-- Initial Message -->
+          <div class="self-start max-w-[80%] bg-zinc-900 border border-white/10 rounded-2xl rounded-bl-sm px-4 py-2.5 text-sm text-zinc-200 msg-enter">
+            <p>Hey... still awake?</p>
+            <span class="text-[10px] text-zinc-500 block mt-1">12:14 AM</span>
+          </div>
+        </div>
+
+        <!-- Interactive Advance Control -->
+        <div class="flex items-center justify-between gap-3 pt-2 border-t border-white/5">
+          <div class="text-xs text-zinc-500 pl-1">
+            <span id="msg-progress">1</span> / <span id="msg-total">9</span> messages
+          </div>
+          <button id="next-msg-btn" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-500/20 via-rose-500/20 to-purple-500/20 hover:from-amber-500/30 hover:to-rose-500/30 border border-amber-400/30 text-xs sm:text-sm font-medium text-amber-100 transition-all active:scale-95">
+            <span id="next-btn-text">Tap to reply</span>
+            <svg class="w-3.5 h-3.5 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         PAGE 2A: A BOUQUET OF 24 WHITE LILIES (Full-Screen Page)
+         ========================================================= -->
+    <section id="page-2a" class="story-page hidden opacity-0 min-h-screen flex flex-col justify-between py-16 transition-all duration-700">
+      <div class="text-center px-2">
+        <span class="text-[11px] uppercase tracking-[0.22em] text-amber-300/80 font-medium">Chapter II • Part 1 of 3</span>
+        <h2 class="font-serif text-2xl sm:text-3xl text-zinc-100 mt-1">A Bouquet Just For You</h2>
+        <p class="text-xs text-zinc-400 mt-1.5">24 white lilies—tap the bouquet to make them bloom.</p>
+      </div>
+
+      <!-- Lush Procedural SVG Bouquet of 24 White Lilies -->
+      <div id="bouquet-stage" class="relative my-4 flex flex-col items-center justify-center cursor-pointer select-none">
+        <!-- Soft Golden Radial Halo -->
+        <div id="bouquet-halo" class="absolute w-72 h-72 rounded-full bg-amber-200/5 blur-3xl transition-all duration-700 pointer-events-none"></div>
+
+        <!-- Floating Petals Overlay Container -->
+        <div id="petal-particles" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+        <svg id="lily-bouquet-svg" class="w-full max-w-[340px] h-[340px] overflow-visible transition-transform duration-700" viewBox="0 0 360 360">
+          <defs>
+            <linearGradient id="wrapPaperBack" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#27272a" />
+              <stop offset="100%" stop-color="#121215" />
+            </linearGradient>
+            <linearGradient id="wrapPaperFront" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#18181b" />
+              <stop offset="50%" stop-color="#09090b" />
+              <stop offset="100%" stop-color="#27272a" />
+            </linearGradient>
+            <linearGradient id="ribbonGold" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#d97706" />
+              <stop offset="50%" stop-color="#fde68a" />
+              <stop offset="100%" stop-color="#b45309" />
+            </linearGradient>
+            <radialGradient id="lilyPetalGrad" cx="50%" cy="65%" r="60%">
+              <stop offset="0%" stop-color="#fef9c3" />
+              <stop offset="35%" stop-color="#ffffff" />
+              <stop offset="100%" stop-color="#e4e4e7" />
+            </radialGradient>
+          </defs>
+
+          <!-- Back Wrapping Cone (Luxury Matte Black Paper) -->
+          <polygon points="75,145 285,145 205,325 155,325" fill="url(#wrapPaperBack)" stroke="rgba(255,255,255,0.12)" stroke-width="1.2" />
+
+          <!-- Stems & Lush Foliage Layer (Generated via JS) -->
+          <g id="bouquet-stems-layer"></g>
+
+          <!-- 24 Layered White Lilies Cluster (Generated via JS) -->
+          <g id="bouquet-flowers-layer"></g>
+
+          <!-- Front Folded Luxury Wrapping Paper -->
+          <polygon points="95,195 180,228 202,325 158,325" fill="url(#wrapPaperFront)" stroke="rgba(255,255,255,0.1)" stroke-width="1" />
+          <polygon points="265,195 180,228 158,325 202,325" fill="url(#wrapPaperFront)" stroke="rgba(255,255,255,0.12)" stroke-width="1" opacity="0.92" />
+
+          <!-- Satin Gold Ribbon & Bow -->
+          <rect x="155" y="268" width="50" height="9" rx="4" fill="url(#ribbonGold)" />
+          <!-- Ribbon Loops -->
+          <path d="M180 272 C162 256, 150 266, 165 275 Z" fill="url(#ribbonGold)" />
+          <path d="M180 272 C198 256, 210 266, 195 275 Z" fill="url(#ribbonGold)" />
+          <!-- Ribbon Tails -->
+          <path d="M176 275 L164 308 L172 305 L180 277 Z" fill="url(#ribbonGold)" />
+          <path d="M184 275 L196 308 L188 305 L180 277 Z" fill="url(#ribbonGold)" />
+          <circle cx="180" cy="272" r="4.5" fill="#fef08a" />
+        </svg>
+
+        <!-- Romantic Note Reveal -->
+        <div id="lily-note-box" class="mt-2 max-w-sm bg-card/90 border border-amber-200/20 rounded-2xl p-4 text-center transition-all duration-500">
+          <p id="lily-prompt-text" class="text-xs text-amber-200/80">Tap anywhere on the bouquet to open all 24 blooms ✨</p>
+          <p id="lily-revealed-text" class="hidden text-xs sm:text-sm text-zinc-200 leading-relaxed msg-enter">
+            "Twenty-four white lilies—one for every hour of the day you cross my mind. Next time we meet, you’re getting the real bunch in person."
+          </p>
+        </div>
+      </div>
+
+      <!-- Page 2A Navigation -->
+      <div class="flex items-center justify-between pt-2">
+        <button data-goto="page-chapter-1" class="nav-btn px-4 py-2.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-400 transition">
+          ← Back
+        </button>
+        <button data-goto="page-2b" class="nav-btn inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-amber-500/25 via-rose-500/25 to-purple-500/25 border border-amber-300/35 text-xs sm:text-sm font-medium text-amber-100 shadow-lg hover:border-amber-300/60 transition active:scale-95">
+          <span>Continue</span>
+          <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         PAGE 2B: THE REAL KITKAT BREAK (Full-Screen Page)
+         ========================================================= -->
+    <section id="page-2b" class="story-page hidden opacity-0 min-h-screen flex flex-col justify-between py-16 transition-all duration-700">
+      <div class="text-center px-2">
+        <span class="text-[11px] uppercase tracking-[0.22em] text-rose-400/80 font-medium">Chapter II • Part 2 of 3</span>
+        <h2 class="font-serif text-2xl sm:text-3xl text-zinc-100 mt-1">Have a Break With Me</h2>
+        <p class="text-xs text-zinc-400 mt-1.5">Tap or swipe across the chocolate bar to snap it in half.</p>
+      </div>
+
+      <!-- Tactile KitKat Bar Interactive Stage -->
+      <div class="my-4 flex flex-col items-center justify-center relative">
+        <!-- Crumb Particles Container -->
+        <div id="kitkat-crumbs" class="absolute inset-0 pointer-events-none flex items-center justify-center"></div>
+
+        <div id="real-kitkat-stage" class="cursor-pointer select-none p-4 rounded-3xl transition-transform active:scale-[0.98]">
+          <svg id="real-kitkat-svg" class="w-64 sm:w-72 h-72 overflow-visible drop-shadow-[0_20px_35px_rgba(220,38,38,0.22)]" viewBox="0 0 260 280">
+            <defs>
+              <!-- Rich Milk Chocolate Gradient -->
+              <linearGradient id="chocGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#6b2c10" />
+                <stop offset="50%" stop-color="#4a1c09" />
+                <stop offset="100%" stop-color="#2e1004" />
+              </linearGradient>
+              <linearGradient id="chocBevel" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#853816" />
+                <stop offset="100%" stop-color="#3b1506" />
+              </linearGradient>
+              <!-- Classic Red KitKat Wrapper Gradient -->
+              <linearGradient id="redWrap" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#991b1b" />
+                <stop offset="25%" stop-color="#dc2626" />
+                <stop offset="75%" stop-color="#ef4444" />
+                <stop offset="100%" stop-color="#991b1b" />
+              </linearGradient>
+              <!-- Crisp Inner Wafer Layers -->
+              <pattern id="waferLayers" width="10" height="8" patternUnits="userSpaceOnUse">
+                <rect width="10" height="4" fill="#d97706" />
+                <rect y="4" width="10" height="4" fill="#78350f" />
+              </pattern>
+            </defs>
+
+            <!-- TOP HALF OF CHOCOLATE FINGERS (Snaps upwards & tilts) -->
+            <g class="kitkat-top-half">
+              <!-- Finger 1 Top -->
+              <rect x="64" y="24" width="60" height="114" rx="8" fill="url(#chocGrad)" stroke="#290e03" stroke-width="2" />
+              <rect x="72" y="32" width="44" height="96" rx="4" fill="url(#chocBevel)" stroke="#8c3b18" stroke-width="1" />
+              <text x="94" y="84" text-anchor="middle" fill="#3a1405" font-family="Inter, sans-serif" font-weight="800" font-size="13" letter-spacing="1.5" transform="rotate(-90 94 84)">KitKat</text>
+
+              <!-- Finger 2 Top -->
+              <rect x="136" y="24" width="60" height="114" rx="8" fill="url(#chocGrad)" stroke="#290e03" stroke-width="2" />
+              <rect x="144" y="32" width="44" height="96" rx="4" fill="url(#chocBevel)" stroke="#8c3b18" stroke-width="1" />
+              <text x="166" y="84" text-anchor="middle" fill="#3a1405" font-family="Inter, sans-serif" font-weight="800" font-size="13" letter-spacing="1.5" transform="rotate(-90 166 84)">KitKat</text>
+
+              <!-- Exposed Crispy Wafer Cross-Section at Break Line (Visible when snapped) -->
+              <rect x="66" y="132" width="56" height="7" rx="2" fill="url(#waferLayers)" />
+              <rect x="138" y="132" width="56" height="7" rx="2" fill="url(#waferLayers)" />
+            </g>
+
+            <!-- Dashed Snap Guide Line (Fades out once broken) -->
+            <line id="snap-guide-line" x1="42" y1="138" x2="218" y2="138" stroke="#fde68a" stroke-width="1.5" stroke-dasharray="5 5" opacity="0.75" />
+
+            <!-- BOTTOM HALF OF CHOCOLATE + TORN RED WRAPPER -->
+            <g class="kitkat-bottom-half">
+              <!-- Finger 1 Bottom -->
+              <rect x="64" y="138" width="60" height="108" rx="8" fill="url(#chocGrad)" stroke="#290e03" stroke-width="2" />
+              <rect x="72" y="144" width="44" height="90" rx="4" fill="url(#chocBevel)" />
+              <!-- Finger 2 Bottom -->
+              <rect x="136" y="138" width="60" height="108" rx="8" fill="url(#chocGrad)" stroke="#290e03" stroke-width="2" />
+              <rect x="144" y="144" width="44" height="90" rx="4" fill="url(#chocBevel)" />
+
+              <!-- Exposed Crisp Wafer Edge -->
+              <rect x="66" y="137" width="56" height="6" rx="1" fill="url(#waferLayers)" />
+              <rect x="138" y="137" width="56" height="6" rx="1" fill="url(#waferLayers)" />
+
+              <!-- Silver Foil Liner Peeking Out -->
+              <polygon points="56,166 78,158 104,170 130,157 156,169 182,158 204,167 204,180 56,180" fill="#e4e4e7" />
+
+              <!-- Torn Red Outer Wrapper -->
+              <polygon points="54,174 82,165 110,176 135,164 162,175 186,165 206,174 206,256 54,256" fill="url(#redWrap)" stroke="#7f1d1d" stroke-width="1.5" />
+
+              <!-- Iconic White Oval KitKat Badge on Wrapper -->
+              <ellipse cx="130" cy="214" rx="48" ry="22" fill="#ffffff" stroke="#b91c1c" stroke-width="2.5" transform="rotate(-6 130 214)" />
+              <text x="130" y="220" text-anchor="middle" fill="#dc2626" font-family="Inter, sans-serif" font-weight="900" font-style="italic" font-size="20" transform="rotate(-6 130 220)">KitKat</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Sweet Note Box -->
+        <div class="mt-2 max-w-sm bg-card/90 border border-rose-500/20 rounded-2xl p-4 text-center">
+          <p id="kitkat-prompt-text" class="text-xs text-rose-300/80">Tap the bar for that crisp snap 🍫</p>
+          <p id="kitkat-revealed-text" class="hidden text-xs sm:text-sm text-zinc-200 leading-relaxed msg-enter">
+            "Take a break with me. Whenever your day gets overwhelming, one half is always saved for you—no sharing with anyone else."
+          </p>
+        </div>
+      </div>
+
+      <!-- Page 2B Navigation -->
+      <div class="flex items-center justify-between pt-2">
+        <button data-goto="page-2a" class="nav-btn px-4 py-2.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-400 transition">
+          ← Back
+        </button>
+        <button data-goto="page-2c" class="nav-btn inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-rose-500/25 via-amber-500/25 to-purple-500/25 border border-rose-400/35 text-xs sm:text-sm font-medium text-rose-100 shadow-lg hover:border-rose-300/60 transition active:scale-95">
+          <span>Continue</span>
+          <svg class="w-4 h-4 text-rose-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         PAGE 2C: CLOSE TO YOU (5FT & HEARTBEAT SIMULATOR)
+         ========================================================= -->
+    <section id="page-2c" class="story-page hidden opacity-0 min-h-screen flex flex-col justify-between py-16 transition-all duration-700">
+      <div class="text-center px-2">
+        <span class="text-[11px] uppercase tracking-[0.22em] text-rose-400/80 font-medium">Chapter II • Part 3 of 3</span>
+        <h2 class="font-serif text-2xl sm:text-3xl text-zinc-100 mt-1">Close To You</h2>
+        <p class="text-xs text-zinc-400 mt-1.5">What happens the moment I finally pull you into a tight hug.</p>
+      </div>
+
+      <!-- Dedicated Full-Screen Heartbeat & 5ft Hug Card -->
+      <div id="card-heartbeat" class="my-4 bg-card/95 border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+        <div class="flex items-center justify-between mb-4">
+          <span class="text-[10px] uppercase tracking-widest text-zinc-500">5'0" & Heartbeats</span>
+          <span class="text-[10px] px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-300 border border-rose-500/20">Hold to Feel</span>
+        </div>
+
+        <!-- Cute Height Comparison Silhouette (5ft vs Taller) -->
+        <div class="flex items-end justify-center gap-6 h-36 my-4 pb-2 border-b border-white/5">
+          <!-- Him (Taller) -->
+          <div class="flex flex-col items-center">
+            <div class="w-6 h-6 rounded-full bg-zinc-700 mb-1.5"></div>
+            <div class="w-9 h-24 rounded-t-2xl bg-zinc-800 border-t border-x border-white/10"></div>
+            <span class="text-[10px] text-zinc-500 mt-1.5">Me</span>
+          </div>
+          <!-- Heart Pulse Ring Between Them -->
+          <div class="relative flex items-center justify-center mb-10">
+            <div id="hb-ripple" class="absolute w-12 h-12 rounded-full border border-rose-500/60 opacity-0"></div>
+            <svg id="hb-heart-icon" class="w-7 h-7 text-rose-500 transition-transform" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+          </div>
+          <!-- Her (5'0" - right at chest/heartbeat height) -->
+          <div class="flex flex-col items-center">
+            <div class="w-5 h-5 rounded-full bg-amber-200/85 mb-1.5"></div>
+            <div class="w-8 h-16 rounded-t-2xl bg-gradient-to-b from-amber-300/30 to-rose-400/20 border-t border-x border-amber-300/35"></div>
+            <span class="text-[10px] text-amber-300/90 mt-1.5 font-medium">You (5'0")</span>
+          </div>
+        </div>
+
+        <p class="text-xs sm:text-sm text-zinc-300 text-center mb-6 leading-relaxed">
+          At 5ft, your head rests right over my chest when we hug—so you can hear every single heartbeat racing for you.
+        </p>
+
+        <!-- Press & Hold Interactive Button -->
+        <button id="hold-heartbeat-btn" class="no-select w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-rose-950/90 via-rose-900/70 to-rose-950/90 border border-rose-500/35 text-xs sm:text-sm font-medium text-rose-100 flex items-center justify-center gap-2.5 shadow-lg active:scale-[0.98] transition-all">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-400 animate-ping"></span>
+          <span id="hb-btn-label">Press & Hold to Feel My Heartbeat</span>
+        </button>
+      </div>
+
+      <!-- Page 2C Navigation -->
+      <div class="flex items-center justify-between pt-2">
+        <button data-goto="page-2b" class="nav-btn px-4 py-2.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-400 transition">
+          ← Back
+        </button>
+        <button data-goto="page-chapter-3" class="nav-btn inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-amber-500/25 via-rose-500/25 to-purple-500/25 border border-amber-300/35 text-xs sm:text-sm font-medium text-amber-100 shadow-lg hover:border-amber-300/60 transition active:scale-95">
+          <span>Final Note</span>
+          <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         CHAPTER 3: FINAL INTIMATE NOTE (Full-Screen Page)
+         ========================================================= -->
+    <section id="page-chapter-3" class="story-page hidden opacity-0 min-h-screen flex flex-col justify-center py-16 text-center transition-all duration-700">
+      <div class="relative bg-gradient-to-b from-zinc-900/90 to-[#08080a] border border-white/10 rounded-3xl p-7 sm:p-9 shadow-2xl overflow-hidden">
+        <!-- Subtle top sunset glow bar -->
+        <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-purple-500 via-rose-500 to-amber-400 opacity-80"></div>
+
+        <span class="text-[10px] uppercase tracking-[0.25em] text-amber-300/80">Until Next Time</span>
+        <h2 class="font-serif text-2xl sm:text-3xl text-zinc-100 mt-2 mb-4">
+          Same Sky, Soon the Same City
+        </h2>
+        <p class="text-sm text-zinc-300 leading-relaxed max-w-md mx-auto mb-7">
+          We started by talking until the sun came up in two different cities. Next time we meet, no screens, no distance—just tight hugs, endless talks, 24 white lilies, and watching the sunset together.
+        </p>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button data-goto="page-2c" class="nav-btn px-5 py-2.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-400 transition">
+            ← Back to Heartbeat
+          </button>
+          <button id="replay-btn" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-xs text-amber-100 transition active:scale-95">
+            <svg class="w-3.5 h-3.5 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+            </svg>
+            <span>Replay From Midnight</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       JAVASCRIPT: AUDIO SYNTH, SKY ENGINE, CHAT & HAPTICS
+       ========================================================= -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      /* ---------------------------------------------------------
+         1. AMBIENT AUDIO ENGINE (Real MP3 + Web Audio API Fallback)
+         --------------------------------------------------------- */
+      const bgAudio = document.getElementById('bg-audio');
+      const enterScreen = document.getElementById('entry-screen');
+      const enterBtn = document.getElementById('enter-btn');
+      const mainExp = document.getElementById('main-experience');
+      const audioPill = document.getElementById('audio-pill');
+      const audioToggleBtn = document.getElementById('audio-toggle-btn');
+      const iconPause = document.getElementById('icon-pause');
+      const iconPlay = document.getElementById('icon-play');
+      const audioModeLabel = document.getElementById('audio-mode-label');
+      const eqBars = document.getElementById('eq-bars');
+
+      let isPlaying = false;
+      let usingSynthFallback = false;
+      let audioCtx = null;
+      let synthInterval = null;
+
+      // Soft emotional lo-fi piano chord progression in Web Audio API (Fallback if khat.mp3 isn't added yet)
+      function startAmbientSynth() {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        usingSynthFallback = true;
+        audioModeLabel.textContent = "Ambient Synth (Add khat.mp3)";
+
+        // Warm romantic chords (Fmaj7 -> Em7 -> Dm7 -> Cmaj7)
+        const chords = [
+          [174.61, 220.00, 261.63, 329.63], // Fmaj7
+          [164.81, 196.00, 246.94, 293.66], // Em7
+          [146.83, 174.61, 220.00, 261.63], // Dm7
+          [130.81, 164.81, 196.00, 246.94]  // Cmaj7
+        ];
+        let step = 0;
+
+        function playChord(freqs) {
+          if (!isPlaying) return;
+          const now = audioCtx.currentTime;
+          freqs.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = idx === 0 ? 'sine' : 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+
+            gain.gain.setValueAtTime(0.0001, now + idx * 0.12);
+            gain.gain.exponentialRampToValueAtTime(0.035, now + idx * 0.12 + 0.6);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.8);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.12);
+            osc.stop(now + 4.0);
+          });
+        }
+
+        playChord(chords[0]);
+        synthInterval = setInterval(() => {
+          step = (step + 1) % chords.length;
+          playChord(chords[step]);
+        }, 4000);
+      }
+
+      function stopAmbientSynth() {
+        if (synthInterval) {
+          clearInterval(synthInterval);
+          synthInterval = null;
+        }
+      }
+
+      function updateAudioUI(playing) {
+        isPlaying = playing;
+        if (playing) {
+          iconPause.classList.remove('hidden');
+          iconPlay.classList.add('hidden');
+          eqBars.classList.remove('opacity-30');
+        } else {
+          iconPause.classList.add('hidden');
+          iconPlay.classList.remove('hidden');
+          eqBars.classList.add('opacity-30');
+        }
+      }
+
+      // Entry Screen Unlock Click
+      enterBtn.addEventListener('click', () => {
+        // Attempt to play khat.mp3 first; if missing/blocked, seamlessly trigger Web Audio synth
+        bgAudio.volume = 0.75;
+        const playPromise = bgAudio.play();
+
+        if (playPromise !== undefined) {
+          playPromise
+            .then(() => {
+              audioModeLabel.textContent = "Now Playing";
+              updateAudioUI(true);
+            })
+            .catch(() => {
+              // Fallback to synthesized warm lo-fi pad
+              updateAudioUI(true);
+              startAmbientSynth();
+            });
+        } else {
+          updateAudioUI(true);
+          startAmbientSynth();
+        }
+
+        // Transition screens
+        enterScreen.classList.add('opacity-0', 'pointer-events-none');
+        setTimeout(() => {
+          enterScreen.classList.add('hidden');
+          mainExp.classList.remove('hidden');
+          audioPill.classList.remove('hidden');
+          requestAnimationFrame(() => {
+            mainExp.classList.remove('opacity-0');
+            audioPill.classList.remove('opacity-0');
+          });
+        }, 750);
+      });
+
+      // Top-right Audio Pill Toggle
+      audioToggleBtn.addEventListener('click', () => {
+        if (isPlaying) {
+          updateAudioUI(false);
+          if (usingSynthFallback) {
+            stopAmbientSynth();
+          } else {
+            bgAudio.pause();
+          }
+        } else {
+          updateAudioUI(true);
+          if (usingSynthFallback) {
+            startAmbientSynth();
+          } else {
+            bgAudio.play().catch(() => startAmbientSynth());
+          }
+        }
+      });
+
+      /* ---------------------------------------------------------
+         2. PHASE 1: TWO CITIES CHAT & SKY SUNRISE TRANSITION
+         --------------------------------------------------------- */
+      const storyMessages = [
+        {
+          sender: 'her',
+          text: "Always awake when it's quiet like this. How's your city tonight?",
+          time: "12:18 AM",
+          skyStage: 0
+        },
+        {
+          sender: 'him',
+          text: "A little too quiet without you here. Feels weird being miles apart.",
+          time: "1:05 AM",
+          skyStage: 1
+        },
+        {
+          sender: 'her',
+          text: "At least we have the same sky. Tell me something random about yourself.",
+          time: "2:12 AM",
+          skyStage: 2
+        },
+        {
+          sender: 'him',
+          text: "I remember every little detail you tell me—like black being your favorite color and white lilies.",
+          time: "3:19 AM",
+          skyStage: 3
+        },
+        {
+          sender: 'her',
+          text: "Wait, you actually remembered that?? Okay my turn—I love KitKats and watching sunsets.",
+          time: "4:10 AM",
+          skyStage: 4
+        },
+        {
+          sender: 'him',
+          text: "Look outside your window right now. We talked so long the night is turning into sunrise.",
+          time: "5:28 AM",
+          skyStage: 5
+        },
+        {
+          sender: 'her',
+          text: "No way... the sky is turning pink and gold. Best all-nighter ever.",
+          time: "5:44 AM",
+          skyStage: 6
+        },
+        {
+          sender: 'him',
+          text: "Next sunrise, I want to watch it sitting right next to you. Scroll down for a few secrets I saved for you.",
+          time: "5:52 AM",
+          skyStage: 7
+        }
+      ];
+
+      // Sky & Lighting Progression States (Midnight -> Twilight -> Rose -> Golden Sunrise)
+      const skyStates = [
+        {
+          clock: "12:18 AM",
+          label: "Deep Midnight",
+          caption: "Two different cities, two glowing screens...",
+          bg: "linear-gradient(180deg, #04050a 0%, #090b16 65%, #111322 100%)",
+          windowBg: "transparent",
+          starsOpacity: "1",
+          moonY: 26,
+          moonOpacity: "0.85",
+          sunY: 195,
+          sunOpacity: "0"
+        },
+        {
+          clock: "1:05 AM",
+          label: "Late Night",
+          caption: "Slow replies turning into real conversations...",
+          bg: "linear-gradient(180deg, #060711 0%, #0d1021 65%, #171930 100%)",
+          windowBg: "rgba(30, 27, 75, 0.25)",
+          starsOpacity: "0.95",
+          moonY: 32,
+          moonOpacity: "0.8",
+          sunY: 190,
+          sunOpacity: "0"
+        },
+        {
+          clock: "2:12 AM",
+          label: "2 AM Thoughts",
+          caption: "Sharing secrets nobody else knows...",
+          bg: "linear-gradient(180deg, #090919 0%, #16132e 65%, #23193d 100%)",
+          windowBg: "rgba(76, 29, 149, 0.25)",
+          starsOpacity: "0.85",
+          moonY: 42,
+          moonOpacity: "0.7",
+          sunY: 185,
+          sunOpacity: "0"
+        },
+        {
+          clock: "3:19 AM",
+          label: "Twilight Indigo",
+          caption: "Time completely stopped existing...",
+          bg: "linear-gradient(180deg, #0f0c24 0%, #24173d 60%, #3b1d4a 100%)",
+          windowBg: "rgba(107, 33, 168, 0.3)",
+          starsOpacity: "0.7",
+          moonY: 56,
+          moonOpacity: "0.55",
+          sunY: 175,
+          sunOpacity: "0.1"
+        },
+        {
+          clock: "4:10 AM",
+          label: "Pre-Dawn Violet",
+          caption: "Learning all your favorite little things...",
+          bg: "linear-gradient(180deg, #1a1233 0%, #3b1d4a 55%, #6b214f 100%)",
+          windowBg: "rgba(157, 23, 77, 0.35)",
+          starsOpacity: "0.45",
+          moonY: 75,
+          moonOpacity: "0.35",
+          sunY: 158,
+          sunOpacity: "0.3"
+        },
+        {
+          clock: "5:28 AM",
+          label: "First Light",
+          caption: "The horizon starts glowing rose & amber...",
+          bg: "linear-gradient(180deg, #271a3d 0%, #70264e 50%, #c2410c 100%)",
+          windowBg: "rgba(225, 29, 72, 0.4)",
+          starsOpacity: "0.2",
+          moonY: 98,
+          moonOpacity: "0.15",
+          sunY: 135,
+          sunOpacity: "0.65"
+        },
+        {
+          clock: "5:44 AM",
+          label: "Rose Dawn",
+          caption: "We literally talked until sunrise...",
+          bg: "linear-gradient(180deg, #3b2454 0%, #9d2b53 45%, #ea580c 85%, #fbbf24 100%)",
+          windowBg: "rgba(245, 158, 11, 0.45)",
+          starsOpacity: "0.05",
+          moonY: 120,
+          moonOpacity: "0",
+          sunY: 112,
+          sunOpacity: "0.9"
+        },
+        {
+          clock: "5:52 AM",
+          label: "Golden Sunrise",
+          caption: "Our favorite sky—painted just for us.",
+          bg: "linear-gradient(180deg, #4c2a63 0%, #be3455 40%, #f97316 80%, #fde047 100%)",
+          windowBg: "rgba(253, 224, 71, 0.5)",
+          starsOpacity: "0",
+          moonY: 140,
+          moonOpacity: "0",
+          sunY: 96,
+          sunOpacity: "1"
+        }
+      ];
+
+      const skyStageEl = document.getElementById('sky-stage');
+      const windowLeftSky = document.getElementById('window-left-sky');
+      const windowRightSky = document.getElementById('window-right-sky');
+      const storyClock = document.getElementById('story-clock');
+      const skyPhaseLabel = document.getElementById('sky-phase-label');
+      const sceneCaption = document.getElementById('scene-caption');
+      const starsGroup = document.getElementById('stars-group');
+      const moonGroup = document.getElementById('moon-group');
+      const sunGroup = document.getElementById('sun-group');
+
+      const chatFeed = document.getElementById('chat-feed');
+      const nextMsgBtn = document.getElementById('next-msg-btn');
+      const nextBtnText = document.getElementById('next-btn-text');
+      const msgProgress = document.getElementById('msg-progress');
+      const msgTotal = document.getElementById('msg-total');
+
+      let currentMsgIdx = 0;
+      msgTotal.textContent = storyMessages.length + 1;
+
+      function applySkyState(state) {
+        skyStageEl.style.background = state.bg;
+        windowLeftSky.style.background = state.windowBg;
+        windowRightSky.style.background = state.windowBg;
+        storyClock.textContent = state.clock;
+        skyPhaseLabel.textContent = state.label;
+        sceneCaption.textContent = state.caption;
+
+        starsGroup.style.opacity = state.starsOpacity;
+        moonGroup.setAttribute('transform', `translate(190, ${state.moonY})`);
+        moonGroup.setAttribute('opacity', state.moonOpacity);
+        sunGroup.setAttribute('transform', `translate(200, ${state.sunY})`);
+        sunGroup.setAttribute('opacity', state.sunOpacity);
+      }
+
+      function appendChatMessage(msg) {
+        const bubble = document.createElement('div');
+        const isHim = msg.sender === 'him';
+
+        bubble.className = isHim
+          ? "self-start max-w-[82%] bg-zinc-900 border border-white/10 rounded-2xl rounded-bl-sm px-4 py-2.5 text-sm text-zinc-200 msg-enter"
+          : "self-end max-w-[82%] bg-gradient-to-br from-amber-500/20 via-rose-500/20 to-purple-500/20 border border-amber-400/25 rounded-2xl rounded-br-sm px-4 py-2.5 text-sm text-amber-50 msg-enter";
+
+        bubble.innerHTML = `
+          <p class="leading-relaxed">${msg.text}</p>
+          <span class="text-[10px] ${isHim ? 'text-zinc-500' : 'text-amber-200/60'} block mt-1 ${isHim ? 'text-left' : 'text-right'}">${msg.time}</span>
+        `;
+
+        chatFeed.appendChild(bubble);
+        chatFeed.scrollTop = chatFeed.scrollHeight;
+      }
+
+      nextMsgBtn.addEventListener('click', () => {
+        if (currentMsgIdx < storyMessages.length) {
+          const msg = storyMessages[currentMsgIdx];
+          appendChatMessage(msg);
+          applySkyState(skyStates[msg.skyStage]);
+
+          currentMsgIdx++;
+          msgProgress.textContent = currentMsgIdx + 1;
+
+          if (currentMsgIdx === storyMessages.length) {
+            nextBtnText.textContent = "Open Chapter II →";
+            nextMsgBtn.classList.add('border-amber-300', 'shadow-[0_0_20px_rgba(251,191,36,0.25)]');
+          } else {
+            const nextSender = storyMessages[currentMsgIdx].sender;
+            nextBtnText.textContent = nextSender === 'her' ? "Tap to reply" : "Tap to continue";
+          }
+        } else {
+          // Transition from Chapter 1 to Page 2A (Bouquet of 24 White Lilies)
+          navigateToPage('page-2a');
+        }
+      });
+
+      /* ---------------------------------------------------------
+         3. FULL-SCREEN SEQUENTIAL PAGE NAVIGATION CONTROLLER
+         --------------------------------------------------------- */
+      function navigateToPage(targetId) {
+        const allPages = document.querySelectorAll('.story-page');
+        const targetPage = document.getElementById(targetId);
+        if (!targetPage) return;
+
+        allPages.forEach(page => {
+          page.classList.add('opacity-0');
+          setTimeout(() => {
+            if (page.id !== targetId) {
+              page.classList.add('hidden');
+            }
+          }, 350);
+        });
+
+        setTimeout(() => {
+          targetPage.classList.remove('hidden');
+          window.scrollTo({ top: 0, behavior: 'instant' });
+          requestAnimationFrame(() => {
+            targetPage.classList.remove('opacity-0');
+          });
+        }, 360);
+      }
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const dest = btn.getAttribute('data-goto');
+          if (dest) navigateToPage(dest);
+        });
+      });
+
+      /* ---------------------------------------------------------
+         4. PAGE 2A: PROCEDURAL 24 WHITE LILIES BOUQUET & BLOOM FX
+         --------------------------------------------------------- */
+      const stemsLayer = document.getElementById('bouquet-stems-layer');
+      const flowersLayer = document.getElementById('bouquet-flowers-layer');
+      const bouquetStage = document.getElementById('bouquet-stage');
+      const bouquetSvg = document.getElementById('lily-bouquet-svg');
+      const bouquetHalo = document.getElementById('bouquet-halo');
+      const petalParticles = document.getElementById('petal-particles');
+      const lilyPromptText = document.getElementById('lily-prompt-text');
+      const lilyRevealedText = document.getElementById('lily-revealed-text');
+
+      // Coordinates for 24 arranged white lilies forming a full, lush dome bouquet
+      const lilyPositions = [
+        // Back upper arc (7 lilies)
+        { x: 112, y: 84, s: 0.78, r: -28 },
+        { x: 136, y: 66, s: 0.82, r: -18 },
+        { x: 162, y: 56, s: 0.85, r: -8 },
+        { x: 185, y: 54, s: 0.86, r: 4 },
+        { x: 210, y: 60, s: 0.84, r: 14 },
+        { x: 234, y: 72, s: 0.80, r: 24 },
+        { x: 254, y: 90, s: 0.76, r: 34 },
+        // Mid-upper lush row (7 lilies)
+        { x: 96,  y: 112, s: 0.84, r: -35 },
+        { x: 124, y: 98,  s: 0.90, r: -20 },
+        { x: 152, y: 88,  s: 0.94, r: -10 },
+        { x: 180, y: 85,  s: 0.96, r: 0 },
+        { x: 208, y: 90,  s: 0.93, r: 12 },
+        { x: 236, y: 102, s: 0.88, r: 22 },
+        { x: 264, y: 118, s: 0.82, r: 36 },
+        // Mid-lower dense row (6 lilies)
+        { x: 106, y: 142, s: 0.88, r: -26 },
+        { x: 136, y: 128, s: 0.96, r: -14 },
+        { x: 166, y: 122, s: 1.00, r: -4 },
+        { x: 196, y: 124, s: 0.98, r: 8 },
+        { x: 226, y: 132, s: 0.92, r: 18 },
+        { x: 254, y: 146, s: 0.85, r: 28 },
+        // Front focal lilies resting on wrapper edge (4 lilies)
+        { x: 132, y: 162, s: 0.92, r: -16 },
+        { x: 164, y: 156, s: 0.98, r: -5 },
+        { x: 196, y: 158, s: 0.96, r: 7 },
+        { x: 226, y: 166, s: 0.90, r: 18 }
+      ];
+
+      function buildLilyBouquet() {
+        let stemsMarkup = '';
+        let flowersMarkup = '';
+
+        // Add lush green eucalyptus & lily leaves behind flowers
+        const leafAngles = [-42, -28, -14, 0, 14, 28, 42];
+        leafAngles.forEach(ang => {
+          stemsMarkup += `
+            <g transform="translate(180, 180) rotate(${ang})">
+              <path d="M0 0 Q-14 -65 0 -132 Q14 -65 0 0 Z" fill="#14532d" opacity="0.85" />
+              <path d="M0 -10 Q-9 -60 0 -118 Q9 -60 0 -10 Z" fill="#166534" opacity="0.7" />
+            </g>
+          `;
+        });
+
+        lilyPositions.forEach((p, idx) => {
+          // Green stem converging down toward the ribbon tie point (180, 272)
+          stemsMarkup += `<path d="M${p.x} ${p.y + 8} Q${(p.x + 180) / 2} 215 180 272" stroke="#15803d" stroke-width="2.4" fill="none" opacity="0.8" />`;
+
+          // Detailed 6-petal White Lily Bloom with golden stamens
+          flowersMarkup += `
+            <g class="bouquet-flower transition-transform duration-700" style="transform-origin: ${p.x}px ${p.y}px; transition-delay: ${idx * 18}ms" transform="translate(${p.x}, ${p.y}) rotate(${p.r}) scale(${p.s})">
+              <!-- Outer 3 Petals -->
+              <path d="M0 0 C-10 -12, -8 -28, 0 -34 C8 -28, 10 -12, 0 0 Z" fill="url(#lilyPetalGrad)" stroke="#d4d4d8" stroke-width="0.6" />
+              <path d="M0 0 C-10 -12, -8 -28, 0 -34 C8 -28, 10 -12, 0 0 Z" fill="url(#lilyPetalGrad)" stroke="#d4d4d8" stroke-width="0.6" transform="rotate(120)" />
+              <path d="M0 0 C-10 -12, -8 -28, 0 -34 C8 -28, 10 -12, 0 0 Z" fill="url(#lilyPetalGrad)" stroke="#d4d4d8" stroke-width="0.6" transform="rotate(240)" />
+              <!-- Inner 3 Petals -->
+              <path d="M0 0 C-8 -10, -7 -24, 0 -30 C7 -24, 8 -10, 0 0 Z" fill="#ffffff" stroke="#e4e4e7" stroke-width="0.5" transform="rotate(60)" />
+              <path d="M0 0 C-8 -10, -7 -24, 0 -30 C7 -24, 8 -10, 0 0 Z" fill="#ffffff" stroke="#e4e4e7" stroke-width="0.5" transform="rotate(180)" />
+              <path d="M0 0 C-8 -10, -7 -24, 0 -30 C7 -24, 8 -10, 0 0 Z" fill="#ffffff" stroke="#e4e4e7" stroke-width="0.5" transform="rotate(300)" />
+              <!-- Center Golden Stamens -->
+              <circle cx="0" cy="0" r="3" fill="#fef08a" />
+              <line x1="0" y1="0" x2="-4" y2="-7" stroke="#eab308" stroke-width="0.9" />
+              <circle cx="-4" cy="-7" r="1.2" fill="#d97706" />
+              <line x1="0" y1="0" x2="4" y2="-7" stroke="#eab308" stroke-width="0.9" />
+              <circle cx="4" cy="-7" r="1.2" fill="#d97706" />
+              <line x1="0" y1="0" x2="0" y2="-9" stroke="#eab308" stroke-width="0.9" />
+              <circle cx="0" cy="-9" r="1.3" fill="#d97706" />
+            </g>
+          `;
+        });
+
+        stemsLayer.innerHTML = stemsMarkup;
+        flowersLayer.innerHTML = flowersMarkup;
+      }
+
+      buildLilyBouquet();
+
+      function spawnFallingPetals() {
+        for (let i = 0; i < 12; i++) {
+          const petal = document.createElement('div');
+          const startX = 25 + Math.random() * 50;
+          const startY = 15 + Math.random() * 35;
+          const dx = (Math.random() - 0.5) * 90;
+          const dy = 70 + Math.random() * 80;
+
+          petal.className = 'absolute w-3 h-5 rounded-full bg-gradient-to-b from-white to-amber-100/90 shadow-sm falling-petal';
+          petal.style.left = `${startX}%`;
+          petal.style.top = `${startY}%`;
+          petal.style.setProperty('--dx', `${dx}px`);
+          petal.style.setProperty('--dy', `${dy}px`);
+          petalParticles.appendChild(petal);
+
+          setTimeout(() => petal.remove(), 2600);
+        }
+      }
+
+      let bouquetBloomed = false;
+      bouquetStage.addEventListener('click', () => {
+        bouquetBloomed = true;
+        bouquetSvg.classList.add('bouquet-bloomed');
+        bouquetHalo.classList.remove('bg-amber-200/5');
+        bouquetHalo.classList.add('bg-amber-200/20', 'scale-110');
+        lilyPromptText.classList.add('hidden');
+        lilyRevealedText.classList.remove('hidden');
+        spawnFallingPetals();
+        if (navigator.vibrate) navigator.vibrate([35, 30, 45]);
+      });
+
+      /* ---------------------------------------------------------
+         5. PAGE 2B: REAL KITKAT SNAP & CRISP SOUND EFFECT
+         --------------------------------------------------------- */
+      const kitkatStage = document.getElementById('real-kitkat-stage');
+      const realKitkatSvg = document.getElementById('real-kitkat-svg');
+      const snapGuideLine = document.getElementById('snap-guide-line');
+      const kitkatCrumbs = document.getElementById('kitkat-crumbs');
+      const kitkatPromptText = document.getElementById('kitkat-prompt-text');
+      const kitkatRevealedText = document.getElementById('kitkat-revealed-text');
+
+      function playCrispSnapSound() {
+        try {
+          if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          const now = audioCtx.currentTime;
+
+          // Short high-frequency noise burst + crisp transient crack
+          const bufferSize = audioCtx.sampleRate * 0.08;
+          const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.015));
+          }
+
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1800, now);
+          filter.Q.setValueAtTime(1.4, now);
+
+          const gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(0.65, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.075);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(audioCtx.destination);
+          noise.start(now);
+        } catch (err) {
+          // Ignore if Web Audio unavailable
+        }
+      }
+
+      function spawnChocolateCrumbs() {
+        for (let i = 0; i < 14; i++) {
+          const crumb = document.createElement('div');
+          const cx = (Math.random() - 0.5) * 150;
+          const cy = (Math.random() - 0.5) * 110;
+          const isWafer = i % 2 === 0;
+
+          crumb.className = `absolute w-1.5 h-1.5 rounded-sm ${isWafer ? 'bg-amber-500' : 'bg-amber-950'} crumb-particle`;
+          crumb.style.setProperty('--cx', `${cx}px`);
+          crumb.style.setProperty('--cy', `${cy}px`);
+          kitkatCrumbs.appendChild(crumb);
+
+          setTimeout(() => crumb.remove(), 750);
+        }
+      }
+
+      let kitkatSnapped = false;
+      function triggerKitkatSnap() {
+        kitkatSnapped = !kitkatSnapped;
+        realKitkatSvg.classList.toggle('kitkat-broken', kitkatSnapped);
+
+        if (kitkatSnapped) {
+          snapGuideLine.classList.add('opacity-0');
+          kitkatPromptText.classList.add('hidden');
+          kitkatRevealedText.classList.remove('hidden');
+          playCrispSnapSound();
+          spawnChocolateCrumbs();
+          if (navigator.vibrate) navigator.vibrate([45, 30, 60]);
+        } else {
+          snapGuideLine.classList.remove('opacity-0');
+          kitkatPromptText.classList.remove('hidden');
+          kitkatRevealedText.classList.add('hidden');
+        }
+      }
+
+      kitkatStage.addEventListener('click', triggerKitkatSnap);
+
+      /* ---------------------------------------------------------
+         6. PAGE 2C: 5FT & REALISTIC HEARTBEAT SIMULATOR
+         --------------------------------------------------------- */
+      const holdBtn = document.getElementById('hold-heartbeat-btn');
+      const hbHeartIcon = document.getElementById('hb-heart-icon');
+      const hbRipple = document.getElementById('hb-ripple');
+      const hbBtnLabel = document.getElementById('hb-btn-label');
+      let hbInterval = null;
+
+      function triggerSingleLubDub() {
+        // Trigger mobile vibration (lub-dub pattern)
+        if (navigator.vibrate) {
+          navigator.vibrate([100, 100, 100, 700]);
+        }
+        // Subtle audio thump if Web Audio context is active
+        if (audioCtx && audioCtx.state === 'running') {
+          const now = audioCtx.currentTime;
+          [0, 0.18].forEach((offset, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(i === 0 ? 65 : 55, now + offset);
+            osc.frequency.exponentialRampToValueAtTime(30, now + offset + 0.12);
+            gain.gain.setValueAtTime(0.18, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.14);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.15);
+          });
+        }
+      }
+
+      function startHeartbeat(e) {
+        if (e) e.preventDefault();
+        if (hbInterval) return;
+
+        hbHeartIcon.classList.add('heart-beating');
+        hbRipple.classList.add('ripple-active');
+        hbBtnLabel.textContent = "Listening to my heartbeat...";
+        holdBtn.classList.add('border-rose-400', 'bg-rose-900/80');
+
+        triggerSingleLubDub();
+        hbInterval = setInterval(triggerSingleLubDub, 1050);
+      }
+
+      function stopHeartbeat() {
+        if (hbInterval) {
+          clearInterval(hbInterval);
+          hbInterval = null;
+        }
+        hbHeartIcon.classList.remove('heart-beating');
+        hbRipple.classList.remove('ripple-active');
+        hbBtnLabel.textContent = "Press & Hold to Feel My Heartbeat";
+        holdBtn.classList.remove('border-rose-400', 'bg-rose-900/80');
+        if (navigator.vibrate) navigator.vibrate(0);
+      }
+
+      // Support both Mouse and Touch Press-and-Hold cleanly
+      holdBtn.addEventListener('mousedown', startHeartbeat);
+      holdBtn.addEventListener('touchstart', startHeartbeat, { passive: false });
+      window.addEventListener('mouseup', stopHeartbeat);
+      window.addEventListener('touchend', stopHeartbeat);
+      window.addEventListener('touchcancel', stopHeartbeat);
+
+      /* ---------------------------------------------------------
+         7. REPLAY STORY BUTTON
+         --------------------------------------------------------- */
+      const replayBtn = document.getElementById('replay-btn');
+      replayBtn.addEventListener('click', () => {
+        currentMsgIdx = 0;
+        msgProgress.textContent = "1";
+        nextBtnText.textContent = "Tap to reply";
+        nextMsgBtn.classList.remove('border-amber-300', 'shadow-[0_0_20px_rgba(251,191,36,0.25)]');
+
+        // Reset Chat Feed
+        chatFeed.innerHTML = `
+          <div class="self-start max-w-[80%] bg-zinc-900 border border-white/10 rounded-2xl rounded-bl-sm px-4 py-2.5 text-sm text-zinc-200 msg-enter">
+            <p>Hey... still awake?</p>
+            <span class="text-[10px] text-zinc-500 block mt-1">12:14 AM</span>
+          </div>
+        `;
+
+        // Reset Sky
+        applySkyState(skyStates[0]);
+
+        // Navigate back to Chapter 1
+        navigateToPage('page-chapter-1');
+      });
+    });
+  </script>
+</body>
+</html>
